@@ -31,6 +31,9 @@ class Aplicacion(tk.Tk):
         if (BASE / 'expedientes.txt').exists():
             for linea in (BASE / 'expedientes.txt').read_text(encoding='utf-8').splitlines():
                 campos = linea.split('|')
+                if len(campos) == 3:
+                    codigo, nombre, tramite = campos
+                    campos = [codigo, nombre, '', '', '', tramite, '', '']
                 if len(campos) not in (6, 8):
                     raise ValueError('Hay una línea inválida en expedientes.txt.')
                 self.datos.append(campos + [''] * (8 - len(campos)))
