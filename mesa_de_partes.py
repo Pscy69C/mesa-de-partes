@@ -48,6 +48,23 @@ class Aplicacion(tk.Tk):
         entrada.pack(fill='x')
         return entrada
 
+    def campo_correo(self, padre):
+        ttk.Label(padre, text='Correo').pack(anchor='w', pady=(10, 3))
+        fila = ttk.Frame(padre)
+        fila.pack(fill='x')
+        entrada = ttk.Entry(fila, width=40)
+        entrada.pack(side='left', fill='x', expand=True)
+
+        def insertar_arroba(evento=None):
+            if entrada.selection_present():
+                entrada.delete('sel.first', 'sel.last')
+            entrada.insert('insert', '@')
+            entrada.focus_set()
+            return 'break'
+
+        ttk.Button(fila, text='@', width=3, command=insertar_arroba).pack(side='right', padx=(6, 0))
+        return entrada
+
     def login(self):
         self.sesion = None
         self.limpiar()
@@ -57,7 +74,7 @@ class Aplicacion(tk.Tk):
         if not self.usuarios:
             self.formulario_usuario(panel, primero=True)
             return
-        correo = self.campo(panel, 'Correo')
+        correo = self.campo_correo(panel)
         clave = self.campo(panel, 'Contraseña', True)
         def entrar():
             cuenta = self.usuarios.get(correo.get().strip().lower())
@@ -75,7 +92,7 @@ class Aplicacion(tk.Tk):
     def formulario_usuario(self, panel, primero=False):
         ttk.Label(panel, text='Crear administrador' if primero else 'Registrar trabajador', font=('', 15, 'bold')).pack(anchor='w')
         nombre = self.campo(panel, 'Nombre y apellidos')
-        correo = self.campo(panel, 'Correo')
+        correo = self.campo_correo(panel)
         clave = self.campo(panel, 'Contraseña (mínimo 8 caracteres)', True)
         repetir = self.campo(panel, 'Repetir contraseña', True)
         def guardar():
@@ -186,7 +203,7 @@ class Aplicacion(tk.Tk):
         for entrada, valor in zip((self.nombre, self.dni, self.tramite), (fila[1], fila[2], fila[5])):
             entrada.delete(0, 'end')
             entrada.insert(0, valor)
-        self.detalle.config(text=f'{fila[0]} · Registro: {fila[3]} {fila[4]}\nModificación: {fila[6]} {fila[7]}' if fila[6] else f'{fila[0]} · Sin modificaciones')
+        self.detalle.config(text=f'{fila[0]} · Registro: {fila[3]} {fila[4]}\nModificación: {fila[6]} {fila[7]}' if fila[6] else f'{fila[0]} · Registro: {fila[3]} {fila[4]}\nSin modificaciones')
 
     def guardar(self):
         nombre, dni, tramite = (campo.get().strip() for campo in (self.nombre, self.dni, self.tramite))
