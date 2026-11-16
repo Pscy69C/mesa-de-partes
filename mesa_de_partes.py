@@ -153,6 +153,8 @@ class Aplicacion(tk.Tk):
         self.busqueda.pack(side='left', fill='x', expand=True)
         self.busqueda.bind('<KeyRelease>', lambda e: self.actualizar())
         ttk.Button(barra, text='Nuevo expediente', command=self.nuevo).pack(side='right', padx=(12, 0))
+        ttk.Button(barra, text='Ordenar por código', command=self.ordenar).pack(side='right', padx=(12, 0))
+        self.orden_codigo = False
         tabla = ttk.Frame(panel)
         tabla.pack(fill='both', expand=True)
         self.tabla = ttk.Treeview(tabla, columns=('codigo', 'nombre', 'dni', 'fecha'), show='headings', selectmode='browse')
@@ -184,10 +186,19 @@ class Aplicacion(tk.Tk):
     def actualizar(self):
         self.tabla.delete(*self.tabla.get_children())
         texto = self.busqueda.get().strip().casefold()
-        for i, fila in enumerate(self.datos):
+        registros = list(enumerate(self.datos))
+        if self.orden_codigo:
+            registros.sort(key=lambda item: (0, int(item[1][0][4:]))
+                           if re.fullmatch(r'EXP-[0-9]+', item[1][0])
+                           else (1, item[1][0].casefold()))
+        for i, fila in registros:
             if not texto or any(texto in valor.casefold() for valor in fila[:3]):
                 self.tabla.insert('', 'end', iid=str(i), values=(fila[0], fila[1], fila[2], f'{fila[3]} {fila[4]}'))
         self.estado.config(text=f'{len(self.tabla.get_children())} expedientes')
+
+    def ordenar(self):
+        self.orden_codigo = True
+        self.actualizar()
 
     def nuevo(self):
         self.indice = None
