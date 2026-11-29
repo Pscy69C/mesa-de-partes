@@ -8,9 +8,13 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from pathlib import Path
 from datetime import datetime
+from math import ceil
+from time import monotonic
 from zoneinfo import ZoneInfo
 
 BASE = Path(__file__).resolve().parent
+MAX_INTENTOS_LOGIN = 3
+SEGUNDOS_BLOQUEO = 60
 
 
 def escribir(path, contenido):
@@ -79,7 +83,28 @@ class Aplicacion(tk.Tk):
             return
         correo = self.campo_correo(panel)
         clave = self.campo(panel, 'Contraseña', True)
+        intentos = MAX_INTENTOS_LOGIN
+        bloqueado_hasta = 0
+        mostrar = tk.BooleanVar(master=panel)
+        ttk.Checkbutton(panel, text='Mostrar contraseña', variable=mostrar,
+                        command=lambda: clave.configure(show='' if mostrar.get() else '•')).pack(anchor='w')
+        aviso = ttk.Label(panel)
+
+        def actualizar_bloqueo():
+            nonlocal intentos
+            segundos = ceil(bloqueado_hasta - monotonic())
+            if segundos > 0:
+                aviso.configure(text=f'Acceso bloqueado. Intenta en {segundos} s.')
+                panel.after(250, actualizar_bloqueo)
+            else:
+                intentos = MAX_INTENTOS_LOGIN
+                aviso.configure(text=f'Ya puedes ingresar. Intentos disponibles: {intentos}.')
+                boton.state(['!disabled'])
+
         def entrar():
+            nonlocal intentos, bloqueado_hasta
+            if monotonic() < bloqueado_hasta:
+                return
             cuenta = self.usuarios.get(correo.get().strip().lower())
             if cuenta:
                 resumen = hashlib.pbkdf2_hmac('sha256', clave.get().encode(), bytes.fromhex(cuenta['sal']), 600000).hex()
@@ -87,9 +112,18 @@ class Aplicacion(tk.Tk):
                     self.sesion = cuenta
                     self.principal()
                     return
-            messagebox.showerror('Acceso', 'Correo o contraseña incorrectos.')
-        ttk.Button(panel, text='Ingresar', command=entrar).pack(fill='x', pady=20)
-        clave.bind('<Return>', lambda e: entrar())
+            intentos -= 1
+            if intentos == 0:
+                bloqueado_hasta = monotonic() + SEGUNDOS_BLOQUEO
+                boton.state(['disabled'])
+                actualizar_bloqueo()
+            else:
+                aviso.configure(text=f'Correo o contraseña incorrectos. Intentos restantes: {intentos}.')
+
+        boton = ttk.Button(panel, text='Ingresar', command=entrar)
+        boton.pack(fill='x', pady=(16, 6))
+        aviso.pack(anchor='w')
+        clave.bind('<Return>', lambda evento: boton.invoke())
         correo.focus_set()
 
     def formulario_usuario(self, panel, primero=False):
